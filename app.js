@@ -42,6 +42,65 @@ app.get(BASE_URL + "/9-matematika-fizika", (req, res) => {
   }
 });
 
+//5. feladat
+app.get(BASE_URL + "/telepulesfo", (req, res) => {
+  const sql = `SELECT telepules, COUNT(*) as fo FROM diakok GROUP BY telepules ORDER BY fo DESC`;
+
+  try {
+    const rows = db.prepare(sql).all();
+    return res.status(200).json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: "Adatbázis hiba: " + err.message });
+  }
+});
+
+//6. feladat
+app.get(BASE_URL + "/tantargyak", (req, res) => {
+  const sql = `SELECT DISTINCT targy FROM orak ORDER BY targy ASC`;
+  try {
+    const rows = db.prepare(sql).all();
+    return res.status(200).json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: "Adatbázis hiba: " + err.message });
+  }
+});
+
+//7. feladat
+app.get(BASE_URL + "/tanar", (req, res) => {
+  let { nev, datum } = req.query;
+  datum = datum.replace("-", ".");
+  const sql = `SELECT diakok.nev, diakok.email, diakok.telefon FROM diakok INNER JOIN kapcsolo ON diakok.id = kapcsolo.diakid
+  INNER JOIN orak ON kapcsolo.oraid = orak.id WHERE orak.tanar = ? AND orak.datum = ?`;
+  try {
+    const rows = db.prepare(sql).all();
+    return res.status(200).json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: "Adatbázis hiba: " + err.message });
+  }
+});
+
+//8. feladat
+app.get(BASE_URL + "/telepulesrol", (req, res) => {
+  const kertNev = req.query.nev;
+  const sql = `SELECT nev FROM diakok WHERE telepules = (SELECT telepules FROM diakok WHERE nev = ?) AND nev != ?`;
+  try {
+    const rows = db.prepare(sql).all(kertNev, kertNev);
+    return res.status(200).json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: "Adatbázis hiba: " + err.message });
+  }
+});
+
+//9. feladat
+app.get(BASE_URL + "/szabad", (req, res) => {
+  const sql = `SELECT orak.datum, orak.orasorszam, orak.targy, orak.tanar, (orak.ferohely - COUNT(kapcsolo.diakid)) as szabad FROM orak LEFT JOIN kapcsolo ON orak.id = kapcsolo.oraid GROUP BY orak.id HAVING szabad > 0 ORDER BY szabad DESC`;
+  try {
+    const rows = db.prepare(sql).all();
+    return res.status(200).json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: "Adatbázis hiba: " + err.message });
+  }
+});
 app.listen(PORT, () => {
   console.log(`Szerver fut: http://localhost:${PORT}`);
 });
